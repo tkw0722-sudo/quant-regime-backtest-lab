@@ -54,6 +54,7 @@ def run_walk_forward(
 
     folds: list[WalkForwardFold] = []
     oos_returns: list[float] = []
+    oos_regimes: list[str] = []
     oos_equity = [1.0]
     total_turnover = 0.0
 
@@ -78,12 +79,14 @@ def run_walk_forward(
         full_res = run_backtest(combined_slice, best_strategy, cost_bps=cost_bps)
         fold_oos_rets = full_res.net_daily_returns[train_window:]
         fold_oos_weights = full_res.executed_weights[train_window:]
+        fold_oos_regimes = [bar.regime for bar in combined_slice[train_window:]]
 
         fold_eq = [1.0]
-        for r in fold_oos_rets:
+        for r, reg in zip(fold_oos_rets, fold_oos_regimes):
             fold_eq.append(fold_eq[-1] * (1.0 + r))
             oos_equity.append(oos_equity[-1] * (1.0 + r))
             oos_returns.append(r)
+            oos_regimes.append(reg)
 
         fold_turnover = sum(
             abs(fold_oos_weights[i] - fold_oos_weights[i - 1])
@@ -96,6 +99,7 @@ def run_walk_forward(
             net_daily_returns=fold_oos_rets,
             equity_curve=fold_eq,
             total_turnover=fold_turnover,
+            regimes=fold_oos_regimes,
         )
 
         folds.append(
@@ -118,6 +122,7 @@ def run_walk_forward(
         net_daily_returns=oos_returns,
         equity_curve=oos_equity,
         total_turnover=total_turnover,
+        regimes=oos_regimes,
     )
     return WalkForwardSummary(
         folds=folds,

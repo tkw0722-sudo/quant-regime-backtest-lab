@@ -1,6 +1,13 @@
 """Quantitative backtesting & walk-forward template on synthetic stochastic series."""
 
-from .backtester import BacktestMetrics, BacktestResult, run_backtest
+from .backtester import (
+    BacktestMetrics,
+    BacktestResult,
+    RegimePerformance,
+    compute_max_drawdown_duration,
+    compute_regime_breakdown,
+    run_backtest,
+)
 from .reporter import run_study
 from .strategies import (
     DualMovingAverageStrategy,
@@ -13,10 +20,13 @@ __all__ = [
     "BacktestMetrics",
     "BacktestResult",
     "DualMovingAverageStrategy",
+    "RegimePerformance",
     "SyntheticBar",
     "VolTargetedMomentumStrategy",
     "WalkForwardFold",
     "WalkForwardSummary",
+    "compute_max_drawdown_duration",
+    "compute_regime_breakdown",
     "generate_regime_switching_series",
     "run_backtest",
     "run_study",
