@@ -37,15 +37,16 @@ def render_study_markdown(
         "",
         "## 1. Full-Sample Strategy Sensitivity Grid vs Synthetic Benchmark",
         "",
-        "| Strategy | Total Return | Ann. Return | Ann. Vol | Sharpe | Sortino | Max DD | Calmar | Turnover |",
-        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+        "| Strategy | Total Return | Ann. Return | Ann. Vol | Sharpe | Sortino | Max DD | Max DD Days | Calmar | Turnover |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
 
     for m in [benchmark, *grid_metrics]:
         lines.append(
             f"| `{m.strategy_name}` | {m.total_return:+.1%} | {m.annualized_return:+.1%} | "
             f"{m.annualized_volatility:.1%} | {m.sharpe_ratio:.2f} | {m.sortino_ratio:.2f} | "
-            f"{m.max_drawdown:.1%} | {m.calmar_ratio:.2f} | {m.total_turnover:.1f} |"
+            f"{m.max_drawdown:.1%} | {m.max_drawdown_duration_days}d | {m.calmar_ratio:.2f} | "
+            f"{m.total_turnover:.1f} |"
         )
 
     oos = wf.oos_metrics
@@ -57,6 +58,7 @@ def render_study_markdown(
             f"- **Stitched OOS Total Return**: `{oos.total_return:+.1%}`",
             f"- **Stitched OOS Sharpe Ratio**: `{oos.sharpe_ratio:.2f}`",
             f"- **Stitched OOS Max Drawdown**: `{oos.max_drawdown:.1%}`",
+            f"- **Stitched OOS Max Drawdown Duration**: `{oos.max_drawdown_duration_days}` trading days",
             "",
             "| Fold | Train Days | Test Days | Selected Strategy | Train Sharpe | OOS Return | OOS Sharpe |",
             "| ---: | --- | --- | --- | ---: | ---: | ---: |",
@@ -69,6 +71,24 @@ def render_study_markdown(
             f"`{fold.test_start}–{fold.test_end}` | `{fold.selected_strategy}` | "
             f"{fold.train_sharpe:.2f} | {fold.test_return:+.1%} | {fold.test_sharpe:.2f} |"
         )
+
+    lines.extend(
+        [
+            "",
+            "## 3. Regime-Conditional Performance Attribution",
+            "",
+            "| Strategy | Regime | Days | Cum. Return | Ann. Return | Ann. Vol | Sharpe | Win Rate |",
+            "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+        ]
+    )
+
+    for m in [benchmark, *grid_metrics, oos]:
+        for reg_name, rp in m.regime_breakdown.items():
+            lines.append(
+                f"| `{m.strategy_name}` | `{reg_name}` | {rp.days} | "
+                f"{rp.cumulative_return:+.1%} | {rp.annualized_return:+.1%} | "
+                f"{rp.annualized_volatility:.1%} | {rp.sharpe_ratio:.2f} | {rp.win_rate:.1%} |"
+            )
 
     return "\n".join(lines).strip() + "\n"
 
@@ -150,5 +170,6 @@ def run_study(
         "equity_csv": str(csv_path),
         "oos_sharpe": wf_summary.oos_metrics.sharpe_ratio,
         "oos_max_drawdown": wf_summary.oos_metrics.max_drawdown,
+        "oos_max_drawdown_duration_days": wf_summary.oos_metrics.max_drawdown_duration_days,
         "folds": len(wf_summary.folds),
     }
